@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROAR360 — Forge Your Legend</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Orbitron:wght@400;600;700;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollSmoother.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --amber:#ff9f1c;
+  --amber-light:#ffbf69;
+  --amber-dark:#e07b00;
+  --amber-glow:rgba(255,159,28,0.4);
+  --glass-bg:rgba(8,4,1,0.6);
+  --glass-border:rgba(255,159,28,0.2);
+  --wood-dark:#0a0603;
+  --ease-smooth:cubic-bezier(0.25,0.46,0.45,0.94);
+  --ease-bounce:cubic-bezier(0.34,1.56,0.64,1);
+  --ease-out:cubic-bezier(0.16,1,0.3,1);
+}
+/* ── SMOOTH SCROLL ── */
+html{scroll-behavior:smooth;}
+body{
+  font-family:'Inter',sans-serif;
+  background-color:var(--wood-dark);
+  color:#e8ddd0;
+  overflow-x:hidden;
+  cursor:none;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+}
+/* ── WALNUT WOOD BG ── */
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;
+  background:
+    repeating-linear-gradient(91deg,transparent 0px,transparent 4px,rgba(40,22,8,0.14) 4px,rgba(40,22,8,0.14) 5px),
+    repeating-linear-gradient(179deg,transparent 0px,transparent 10px,rgba(60,32,10,0.08) 10px,rgba(60,32,10,0.08) 11px),
+    repeating-linear-gradient(86deg,transparent 0px,transparent 22px,rgba(80,40,12,0.06) 22px,rgba(80,40,12,0.06) 24px),
+    repeating-linear-gradient(93deg,transparent 0px,transparent 38px,rgba(30,15,5,0.1) 38px,rgba(30,15,5,0.1) 40px),
+    linear-gradient(165deg,#1a0e05 0%,#110803 25%,#1e1007 45%,#0e0602 65%,#190c05 85%,#0f0703 100%);
+  pointer-events:none;
+}
+body::after{
+  content:'';position:fixed;inset:0;z-index:1;
+  background:radial-gradient(ellipse at 50% 35%,transparent 0%,transparent 25%,rgba(0,0,0,0.5) 55%,rgba(0,0,0,0.88) 80%,rgba(0,0,0,0.97) 100%);
+  pointer-events:none;
+}
+.grain-overlay{
+  position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0.035;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-size:200px 200px;
+}
+/* ── CANVAS ── */
+#chain-canvas{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  z-index:3;pointer-events:none;
+  transition:filter 1.2s var(--ease-smooth),opacity 1.2s var(--ease-smooth);
+}
+#chain-canvas.blurred{filter:blur(10px) brightness(0.45);opacity:0.3;}
+/* ── PROGRESS BAR ── */
+#progress-bar{
+  position:fixed;top:0;left:0;height:2px;width:0%;
+  background:linear-gradient(90deg,var(--amber-dark),var(--amber),var(--amber-light));
+  z-index:1000;box-shadow:0 0 12px var(--amber),0 0 28px var(--amber-glow);
+  transition:width 0.1s linear;
+  border-radius:0 2px 2px 0;
+}
+/* ── CUSTOM CURSOR ── */
+#cursor-dot{
+  position:fixed;width:6px;height:6px;background:var(--amber);
+  border-radius:50%;pointer-events:none;z-index:9999;
+  transform:translate(-50%,-50%);
+  box-shadow:0 0 10px var(--amber),0 0 20px rgba(255,159,28,0.5);
+  transition:transform 0.06s,width 0.2s var(--ease-bounce),height 0.2s var(--ease-bounce),background 0.2s;
+  will-change:left,top;
+}
+#cursor-ring{
+  position:fixed;width:36px;height:36px;border:1.5px solid rgba(255,159,28,0.7);
+  border-radius:50%;pointer-events:none;z-index:9998;
+  transform:translate(-50%,-50%);opacity:0.6;
+  transition:width 0.35s var(--ease-bounce),height 0.35s var(--ease-bounce),border-color 0.3s,opacity 0.3s,border-width 0.3s;
+  will-change:left,top;
+}
+#cursor-ring.hover{width:60px;height:60px;opacity:0.9;border-color:var(--amber-light);border-width:1px;}
+#cursor-ring.click{width:22px;height:22px;opacity:1;border-color:#fff;}
+/* ── NAVBAR ── */
+#navbar{
+  position:fixed;top:0;left:0;right:0;z-index:500;
+  padding:0 2.5rem;height:72px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(6,3,1,0.7);
+  backdrop-filter:blur(28px) saturate(1.4);
+  -webkit-backdrop-filter:blur(28px) saturate(1.4);
+  border-bottom:1px solid rgba(255,159,28,0.08);
+  transition:background 0.5s var(--ease-smooth),box-shadow 0.5s var(--ease-smooth),border-color 0.5s;
+}
+#navbar.scrolled{
+  background:rgba(4,2,1,0.82)!important;
+  backdrop-filter:blur(40px) saturate(1.6)!important;
+  box-shadow:0 4px 60px rgba(0,0,0,0.75),0 1px 0 rgba(255,159,28,0.12);
+  border-color:rgba(255,159,28,0.13);
+}
+.nav-logo-wrap{display:flex;align-items:center;gap:0.5rem;text-decoration:none;}
+.nav-logo-img{
+  height:52px;width:auto;object-fit:contain;
+  filter:drop-shadow(0 0 12px rgba(255,159,28,0.85)) drop-shadow(0 0 28px rgba(255,140,0,0.5));
+  transition:filter 0.5s var(--ease-smooth),transform 0.5s var(--ease-smooth);
+}
+.nav-logo-img:hover{
+  filter:drop-shadow(0 0 20px rgba(255,210,60,1)) drop-shadow(0 0 50px rgba(255,159,28,0.85)) drop-shadow(0 0 90px rgba(255,100,0,0.4));
+  transform:scale(1.04);
+}
+.nav-wordmark{
+  font-family:'Bebas Neue',sans-serif;font-size:1.85rem;letter-spacing:0.12em;
+  color:#fff;line-height:1;transition:color 0.3s;
+}
+.nav-wordmark span{color:var(--amber);}
+.nav-links{display:flex;gap:2.2rem;list-style:none;}
+.nav-links a{
+  font-family:'Orbitron',sans-serif;font-size:0.67rem;font-weight:600;
+  letter-spacing:0.18em;color:rgba(232,221,208,0.65);text-decoration:none;
+  text-transform:uppercase;position:relative;padding-bottom:3px;
+  transition:color 0.3s var(--ease-smooth);
+}
+.nav-links a::after{
+  content:'';position:absolute;bottom:-1px;left:50%;right:50%;
+  height:1px;background:var(--amber);
+  transition:left 0.35s var(--ease-out),right 0.35s var(--ease-out);
+}
+.nav-links a:hover{color:var(--amber);}
+.nav-links a:hover::after{left:0;right:0;}
+.nav-cta{
+  font-family:'Orbitron',sans-serif;font-size:0.64rem;font-weight:700;
+  letter-spacing:0.2em;text-transform:uppercase;padding:0.55rem 1.4rem;
+  border:1px solid var(--amber);color:var(--amber);background:transparent;
+  cursor:none;text-decoration:none;position:relative;overflow:hidden;
+  clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);
+  transition:color 0.35s,box-shadow 0.35s;
+}
+.nav-cta::before{
+  content:'';position:absolute;inset:0;
+  background:var(--amber);transform:translateX(-101%);
+  transition:transform 0.4s var(--ease-out);
+  z-index:-1;
+}
+.nav-cta:hover::before{transform:translateX(0);}
+.nav-cta:hover{color:#000;box-shadow:0 0 30px var(--amber-glow);}
+.section-wrap{position:relative;z-index:10;}
+/* ── HERO ── */
+#hero{
+  min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;
+  padding:8rem 2rem 4rem;position:relative;z-index:10;
+  overflow:hidden;
+}
+.hero-eyebrow{
+  font-family:'Orbitron',sans-serif;font-size:0.64rem;font-weight:700;
+  letter-spacing:0.42em;text-transform:uppercase;color:var(--amber);
+  margin-bottom:1.8rem;opacity:0;
+}
+.hero-title{
+  font-family:'Bebas Neue',sans-serif;font-size:clamp(4.5rem,13vw,11rem);
+  line-height:0.88;letter-spacing:0.04em;color:#fff;opacity:0;margin-bottom:0.3em;
+}
+.hero-title .amber-word{
+  color:var(--amber);
+  text-shadow:0 0 70px var(--amber-glow),0 0 140px rgba(255,159,28,0.15);
+}
+.hero-sub{
+  font-family:'Bebas Neue',sans-serif;font-size:clamp(1.1rem,3.2vw,2.2rem);
+  letter-spacing:0.28em;color:rgba(232,221,208,0.5);opacity:0;margin-bottom:1rem;
+}
+.hero-tagline{
+  font-size:0.93rem;font-weight:300;color:rgba(232,221,208,0.45);
+  letter-spacing:0.07em;opacity:0;margin-bottom:3rem;
+}
+.hero-tagline em{color:var(--amber);font-style:normal;font-weight:500;}
+.hero-cta-group{display:flex;gap:1.2rem;justify-content:center;flex-wrap:wrap;opacity:0;}
+.hero-logo-wrap{margin-bottom:2rem;opacity:0;transform:scale(0.78) translateY(30px);}
+/* ── HERO LOGO 3D ── */
+.logo-3d-container{
+  width:280px;height:340px;margin:0 auto;
+  perspective:900px;cursor:none;max-width:75vw;
+}
+.logo-3d-inner{
+  width:100%;height:100%;position:relative;
+  transform-style:preserve-3d;
+  transition:transform 0.9s var(--ease-smooth);
+  animation:logoFloat 6s ease-in-out infinite;
+  will-change:transform;
+}
+@keyframes logoFloat{
+  0%,100%{transform:translateY(0px) rotateX(0deg) rotateY(0deg);}
+  25%{transform:translateY(-8px) rotateX(2.5deg) rotateY(4deg);}
+  50%{transform:translateY(-14px) rotateX(0deg) rotateY(-3.5deg);}
+  75%{transform:translateY(-6px) rotateX(-2deg) rotateY(4.5deg);}
+}
+.logo-glow-ring{
+  position:absolute;inset:-20px;border-radius:50%;
+  background:radial-gradient(ellipse,rgba(255,159,28,0.2) 0%,rgba(255,140,0,0.08) 40%,transparent 70%);
+  animation:glowPulse 3.5s ease-in-out infinite;
+  pointer-events:none;
+}
+.logo-glow-ring-2{
+  position:absolute;inset:-40px;border-radius:50%;
+  background:radial-gradient(ellipse,transparent 35%,rgba(255,159,28,0.06) 60%,transparent 80%);
+  animation:glowPulse 3.5s ease-in-out infinite 1.2s;
+  pointer-events:none;
+}
+@keyframes glowPulse{
+  0%,100%{opacity:0.6;transform:scale(0.94);}
+  50%{opacity:1;transform:scale(1.06);}
+}
+#hero-logo-img{
+  width:100%;height:100%;object-fit:contain;
+  position:relative;z-index:2;
+  filter:drop-shadow(0 0 30px rgba(255,159,28,0.95)) drop-shadow(0 0 70px rgba(255,140,0,0.65)) drop-shadow(0 0 130px rgba(255,100,0,0.35));
+  transition:filter 0.5s var(--ease-smooth);
+}
+.logo-3d-container:hover #hero-logo-img{
+  filter:drop-shadow(0 0 45px rgba(255,200,60,1)) drop-shadow(0 0 100px rgba(255,159,28,0.8)) drop-shadow(0 0 180px rgba(255,100,0,0.5));
+}
+/* ── BUTTONS ── */
+.btn-primary{
+  display:inline-flex;align-items:center;gap:0.55rem;
+  font-family:'Orbitron',sans-serif;font-size:0.7rem;font-weight:700;
+  letter-spacing:0.25em;text-transform:uppercase;padding:0.9rem 2.4rem;
+  background:linear-gradient(135deg,var(--amber-dark),var(--amber));
+  color:#000;text-decoration:none;cursor:none;
+  position:relative;overflow:hidden;
+  transition:box-shadow 0.4s var(--ease-smooth),transform 0.4s var(--ease-smooth);
+  clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+}
+.btn-primary::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,transparent 30%,rgba(255,255,255,0.28) 50%,transparent 70%);
+  transform:translateX(-110%);transition:transform 0.65s var(--ease-smooth);
+}
+.btn-primary:hover::before{transform:translateX(110%);}
+.btn-primary:hover{
+  box-shadow:0 0 45px var(--amber-glow),0 12px 40px rgba(0,0,0,0.55);
+  transform:translateY(-4px) scale(1.02);
+}
+.btn-primary:active{transform:translateY(-1px) scale(0.99);}
+.btn-outline{
+  display:inline-flex;align-items:center;gap:0.55rem;
+  font-family:'Orbitron',sans-serif;font-size:0.7rem;font-weight:700;
+  letter-spacing:0.25em;text-transform:uppercase;padding:0.9rem 2.4rem;
+  border:1px solid rgba(255,159,28,0.45);color:var(--amber);
+  background:rgba(255,159,28,0.05);backdrop-filter:blur(8px);
+  text-decoration:none;cursor:none;
+  transition:border-color 0.35s,background 0.35s,box-shadow 0.35s,transform 0.35s var(--ease-smooth);
+  clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+}
+.btn-outline:hover{
+  border-color:var(--amber);background:rgba(255,159,28,0.12);
+  box-shadow:0 0 28px rgba(255,159,28,0.22),0 8px 30px rgba(0,0,0,0.4);
+  transform:translateY(-4px) scale(1.02);
+}
+.btn-outline:active{transform:translateY(-1px) scale(0.99);}
+/* ── STATS ── */
+.stats-bar{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  border-top:1px solid rgba(255,159,28,0.1);
+  border-bottom:1px solid rgba(255,159,28,0.1);
+  background:rgba(5,2,1,0.8);backdrop-filter:blur(28px);
+  position:relative;z-index:10;
+}
+.stat-item{
+  padding:2rem 1rem;text-align:center;
+  border-right:1px solid rgba(255,159,28,0.07);
+  position:relative;overflow:hidden;
+  transition:background 0.4s var(--ease-smooth);
+}
+.stat-item:last-child{border-right:none;}
+.stat-item::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(255,159,28,0.06) 0%,transparent 100%);
+  opacity:0;transition:opacity 0.45s var(--ease-smooth);
+}
+.stat-item:hover::before{opacity:1;}
+.stat-item:hover .stat-num{text-shadow:0 0 45px var(--amber-glow),0 0 80px rgba(255,159,28,0.2);}
+.stat-num{
+  font-family:'Bebas Neue',sans-serif;font-size:clamp(2rem,5vw,3.4rem);
+  color:var(--amber);line-height:1;
+  text-shadow:0 0 35px var(--amber-glow);
+  transition:text-shadow 0.4s;
+}
+.stat-label{
+  font-family:'Orbitron',sans-serif;font-size:0.56rem;letter-spacing:0.22em;
+  text-transform:uppercase;color:rgba(232,221,208,0.38);margin-top:0.4rem;
+}
+/* ── GLASS CARD ── */
+.glass-card{
+  background:var(--glass-bg);border:1px solid var(--glass-border);
+  backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  border-radius:6px;position:relative;overflow:hidden;
+  transition:border-color 0.5s var(--ease-smooth),box-shadow 0.5s var(--ease-smooth),transform 0.5s var(--ease-smooth);
+  will-change:transform;
+}
+.glass-card::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,159,28,0.04) 0%,transparent 50%,rgba(255,159,28,0.02) 100%);
+  pointer-events:none;
+}
+.glass-card::after{
+  content:'';position:absolute;top:0;left:-130%;
+  width:60%;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,159,28,0.8),transparent);
+  transition:left 0.85s var(--ease-smooth);
+}
+.glass-card:hover{
+  border-color:rgba(255,159,28,0.48);
+  box-shadow:0 0 40px rgba(255,159,28,0.1),0 28px 70px rgba(0,0,0,0.5),inset 0 1px 0 rgba(255,159,28,0.1);
+  transform:translateY(-6px);
+}
+.glass-card:hover::after{left:180%;}
+/* ── SECTION TITLES ── */
+.section-eyebrow{
+  font-family:'Orbitron',sans-serif;font-size:0.61rem;font-weight:700;
+  letter-spacing:0.46em;text-transform:uppercase;color:var(--amber);
+  display:block;margin-bottom:0.8rem;
+}
+.section-title{
+  font-family:'Bebas Neue',sans-serif;font-size:clamp(2.6rem,5.5vw,5rem);
+  letter-spacing:0.05em;color:#fff;line-height:0.92;
+}
+.section-title span{color:var(--amber);}
+.section-divider{
+  width:58px;height:2px;
+  background:linear-gradient(90deg,var(--amber),transparent);
+  margin:1.3rem 0 2rem;border-radius:2px;
+}
+/* ── SERVICE CARDS ── */
+.service-icon{
+  width:54px;height:54px;display:flex;align-items:center;justify-content:center;
+  background:rgba(255,159,28,0.07);border:1px solid rgba(255,159,28,0.18);
+  border-radius:4px;font-size:1.45rem;margin-bottom:1rem;
+  transition:background 0.4s,border-color 0.4s,box-shadow 0.4s,transform 0.5s var(--ease-bounce);
+}
+.glass-card:hover .service-icon{
+  background:rgba(255,159,28,0.14);border-color:rgba(255,159,28,0.5);
+  box-shadow:0 0 22px rgba(255,159,28,0.25);transform:scale(1.1) rotate(-4deg);
+}
+.service-title{
+  font-family:'Orbitron',sans-serif;font-size:0.76rem;font-weight:700;
+  letter-spacing:0.1em;text-transform:uppercase;color:#fff;margin-bottom:0.6rem;
+}
+.service-desc{font-size:0.83rem;color:rgba(232,221,208,0.65);line-height:1.7;font-weight:400;}
+/* ── TEAM ── */
+.team-initials{
+  width:100%;height:240px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Bebas Neue',sans-serif;font-size:4.5rem;
+  color:rgba(255,159,28,0.12);letter-spacing:0.1em;
+  background:linear-gradient(160deg,rgba(255,159,28,0.05) 0%,transparent 100%);
+  border-bottom:1px solid rgba(255,159,28,0.08);position:relative;overflow:hidden;
+  transition:color 0.4s;
+}
+.glass-card:hover .team-initials{color:rgba(255,159,28,0.2);}
+.team-initials::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:45%;
+  background:linear-gradient(0deg,rgba(8,4,1,0.95),transparent);
+}
+.team-badge{
+  display:inline-block;font-family:'Orbitron',sans-serif;font-size:0.54rem;
+  font-weight:700;letter-spacing:0.2em;text-transform:uppercase;
+  padding:0.25rem 0.7rem;background:rgba(255,159,28,0.08);
+  border:1px solid rgba(255,159,28,0.25);color:var(--amber);border-radius:3px;margin-bottom:0.5rem;
+  transition:background 0.3s,border-color 0.3s;
+}
+.glass-card:hover .team-badge{background:rgba(255,159,28,0.14);border-color:rgba(255,159,28,0.4);}
+.team-name{font-family:'Bebas Neue',sans-serif;font-size:1.55rem;letter-spacing:0.08em;color:#fff;margin-bottom:0.25rem;}
+.team-role{font-size:0.78rem;color:rgba(232,221,208,0.6);font-weight:400;line-height:1.65;}
+.founder-badge{
+  position:absolute;top:1rem;right:1rem;
+  font-family:'Orbitron',sans-serif;font-size:0.52rem;font-weight:700;
+  letter-spacing:0.18em;text-transform:uppercase;padding:0.3rem 0.75rem;
+  background:linear-gradient(135deg,var(--amber-dark),var(--amber));color:#000;
+  clip-path:polygon(5px 0%,100% 0%,calc(100% - 5px) 100%,0% 100%);
+  z-index:5;
+}
+/* ── MEMBERSHIP ── */
+.plan-badge{
+  font-family:'Orbitron',sans-serif;font-size:0.54rem;font-weight:700;
+  letter-spacing:0.3em;text-transform:uppercase;
+  color:rgba(232,221,208,0.35);margin-bottom:0.6rem;
+}
+.featured .plan-badge{color:var(--amber);}
+.plan-name{font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:0.1em;color:#fff;margin-bottom:0.5rem;}
+.plan-price{
+  font-family:'Bebas Neue',sans-serif;font-size:3.6rem;line-height:1;
+  color:var(--amber);text-shadow:0 0 35px var(--amber-glow);
+}
+.plan-price sup{
+  font-size:1.3rem;vertical-align:top;padding-top:0.55rem;
+  display:inline-block;color:rgba(255,159,28,0.6);
+  font-family:'Orbitron',sans-serif;font-weight:400;
+}
+.plan-period{font-size:0.7rem;color:rgba(232,221,208,0.3);font-weight:300;margin-top:0.2rem;}
+.plan-divider{border:none;border-top:1px solid rgba(255,159,28,0.08);margin:1.5rem 0;}
+.plan-feature{
+  display:flex;align-items:flex-start;gap:0.7rem;
+  font-size:0.82rem;color:rgba(232,221,208,0.72);
+  margin-bottom:0.75rem;font-weight:400;line-height:1.5;
+}
+.plan-feature .check{color:var(--amber);font-size:0.65rem;margin-top:0.15rem;flex-shrink:0;}
+.membership-card.featured{
+  border-color:rgba(255,159,28,0.4)!important;
+  box-shadow:0 0 60px rgba(255,159,28,0.12),0 35px 90px rgba(0,0,0,0.6)!important;
+}
+.popular-tag{
+  position:absolute;top:-1px;left:50%;transform:translateX(-50%);
+  font-family:'Orbitron',sans-serif;font-size:0.51rem;font-weight:700;
+  letter-spacing:0.2em;text-transform:uppercase;padding:0.3rem 1.2rem;
+  background:linear-gradient(90deg,var(--amber-dark),var(--amber));color:#000;
+  white-space:nowrap;clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);
+}
+/* ── MARQUEE ── */
+.marquee-wrap{overflow:hidden;position:relative;z-index:10;}
+.marquee-wrap::before,.marquee-wrap::after{
+  content:'';position:absolute;top:0;bottom:0;width:120px;z-index:2;pointer-events:none;
+}
+.marquee-wrap::before{left:0;background:linear-gradient(90deg,rgba(10,6,3,0.9),transparent);}
+.marquee-wrap::after{right:0;background:linear-gradient(-90deg,rgba(10,6,3,0.9),transparent);}
+.marquee-track{
+  display:flex;gap:1.5rem;width:max-content;
+  animation:marquee-scroll 45s linear infinite;
+}
+.marquee-track:hover{animation-play-state:paused;}
+@keyframes marquee-scroll{0%{transform:translateX(0);}100%{transform:translateX(-50%);}}
+.review-card{
+  flex-shrink:0;width:310px;padding:1.5rem;
+  background:rgba(8,4,1,0.65);border:1px solid rgba(255,159,28,0.12);
+  backdrop-filter:blur(16px);border-radius:6px;
+  transition:border-color 0.4s var(--ease-smooth),transform 0.4s var(--ease-smooth),box-shadow 0.4s;
+}
+.review-card:hover{
+  border-color:rgba(255,159,28,0.32);
+  transform:translateY(-5px);
+  box-shadow:0 16px 40px rgba(0,0,0,0.4),0 0 20px rgba(255,159,28,0.06);
+}
+.review-stars{color:var(--amber);font-size:0.82rem;margin-bottom:0.75rem;letter-spacing:0.12em;}
+.review-text{
+  font-size:0.83rem;color:rgba(232,221,208,0.65);
+  line-height:1.72;font-weight:400;margin-bottom:1rem;font-style:italic;
+}
+.review-author{
+  font-family:'Orbitron',sans-serif;font-size:0.58rem;
+  font-weight:600;letter-spacing:0.15em;color:rgba(232,221,208,0.42);text-transform:uppercase;
+}
+/* ── HOURS ── */
+.hours-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:0.78rem 0;border-bottom:1px solid rgba(255,159,28,0.05);font-size:0.82rem;
+  transition:background 0.3s;
+}
+.hours-row:last-child{border-bottom:none;}
+.hours-row:hover{background:rgba(255,159,28,0.03);border-radius:4px;}
+.hours-day{color:rgba(232,221,208,0.62);font-weight:400;}
+.hours-time{font-family:'Orbitron',sans-serif;font-size:0.67rem;font-weight:600;letter-spacing:0.08em;color:var(--amber);}
+/* ── LOCATION ── */
+.location-detail{
+  display:flex;align-items:flex-start;gap:0.75rem;margin-bottom:1.1rem;
+  font-size:0.84rem;color:rgba(232,221,208,0.65);font-weight:400;line-height:1.6;
+}
+.location-detail .icon{font-size:1rem;color:var(--amber);flex-shrink:0;margin-top:0.1rem;}
+/* ── ABOUT BODY ── */
+.about-body{font-size:0.92rem;line-height:2;color:rgba(232,221,208,0.7);font-weight:400;}
+.about-body strong{color:rgba(232,221,208,0.95);font-weight:700;}
+.about-body em{color:var(--amber);font-style:normal;font-weight:600;}
+/* ── WA BUTTON ── */
+.wa-btn{
+  display:inline-flex;align-items:center;gap:0.6rem;
+  font-family:'Orbitron',sans-serif;font-size:0.64rem;font-weight:700;
+  letter-spacing:0.2em;text-transform:uppercase;padding:0.85rem 2rem;
+  background:linear-gradient(135deg,#1a7a3c,#22c55e);color:#fff;
+  text-decoration:none;cursor:none;position:relative;overflow:hidden;
+  clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+  transition:box-shadow 0.4s,transform 0.4s var(--ease-smooth);
+}
+.wa-btn::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,transparent 30%,rgba(255,255,255,0.2) 50%,transparent 70%);
+  transform:translateX(-110%);transition:transform 0.6s var(--ease-smooth);
+}
+.wa-btn:hover::before{transform:translateX(110%);}
+.wa-btn:hover{box-shadow:0 0 32px rgba(34,197,94,0.45),0 10px 30px rgba(0,0,0,0.3);transform:translateY(-3px);}
+/* ── VIRTUAL COACH ── */
+#coach-btn{position:fixed;bottom:2rem;right:2rem;z-index:800;cursor:none;}
+.coach-orb{
+  width:62px;height:62px;border-radius:50%;
+  background:rgba(8,4,1,0.92);border:1px solid rgba(255,159,28,0.4);
+  backdrop-filter:blur(24px);display:flex;align-items:center;justify-content:center;
+  position:relative;
+  transition:transform 0.4s var(--ease-bounce),box-shadow 0.4s;
+}
+.coach-orb:hover{transform:scale(1.12);box-shadow:0 0 35px rgba(255,159,28,0.3);}
+.coach-orb-inner{
+  width:34px;height:34px;border-radius:50%;
+  background:radial-gradient(circle at 38% 38%,rgba(255,159,28,0.95),rgba(200,100,0,0.65));
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.05rem;box-shadow:0 0 20px rgba(255,159,28,0.55);
+}
+.coach-pulse-ring{
+  position:absolute;border-radius:50%;
+  border:1.5px solid rgba(255,159,28,0.4);
+  animation:coachPulse 2.5s ease-out infinite;
+}
+.coach-pulse-ring:nth-child(1){width:78px;height:78px;animation-delay:0s;}
+.coach-pulse-ring:nth-child(2){width:100px;height:100px;animation-delay:0.7s;}
+.coach-pulse-ring:nth-child(3){width:122px;height:122px;animation-delay:1.4s;}
+@keyframes coachPulse{
+  0%{transform:scale(0.82);opacity:0.8;}
+  80%{transform:scale(1);opacity:0;}
+  100%{transform:scale(1);opacity:0;}
+}
+.coach-label{
+  position:absolute;right:76px;top:50%;
+  transform:translateY(-50%) translateX(10px);
+  background:rgba(6,3,1,0.95);border:1px solid rgba(255,159,28,0.2);
+  backdrop-filter:blur(16px);padding:0.35rem 0.9rem;border-radius:4px;
+  white-space:nowrap;pointer-events:none;opacity:0;
+  transition:opacity 0.35s var(--ease-smooth),transform 0.35s var(--ease-smooth);
+}
+#coach-btn:hover .coach-label{opacity:1;transform:translateY(-50%) translateX(0);}
+.coach-label span{
+  font-family:'Orbitron',sans-serif;font-size:0.58rem;font-weight:600;
+  letter-spacing:0.15em;color:var(--amber);text-transform:uppercase;
+}
+#coach-panel{
+  position:fixed;bottom:5.5rem;right:2rem;width:360px;max-height:560px;z-index:799;
+  display:flex;flex-direction:column;
+  background:rgba(5,2,1,0.96);border:1px solid rgba(255,159,28,0.25);
+  backdrop-filter:blur(36px);-webkit-backdrop-filter:blur(36px);
+  border-radius:8px;overflow:hidden;
+  transform:scale(0.84) translateY(24px) translateX(8px);
+  opacity:0;pointer-events:none;
+  transition:transform 0.45s var(--ease-bounce),opacity 0.35s var(--ease-smooth);
+  box-shadow:0 0 80px rgba(0,0,0,0.8),0 0 40px rgba(255,159,28,0.08);
+}
+#coach-panel.open{transform:scale(1) translateY(0) translateX(0);opacity:1;pointer-events:all;}
+.coach-panel-header{
+  padding:1rem 1.2rem;background:rgba(255,159,28,0.05);
+  border-bottom:1px solid rgba(255,159,28,0.12);
+  display:flex;align-items:center;gap:0.85rem;flex-shrink:0;
+}
+.coach-avatar-sm{
+  width:40px;height:40px;border-radius:50%;
+  background:radial-gradient(circle at 38% 38%,rgba(255,159,28,0.95),rgba(200,100,0,0.65));
+  border:1px solid rgba(255,159,28,0.38);display:flex;align-items:center;
+  justify-content:center;font-size:1.1rem;flex-shrink:0;
+  box-shadow:0 0 16px rgba(255,159,28,0.3);
+}
+.coach-status-dot{
+  width:8px;height:8px;border-radius:50%;background:#22c55e;
+  box-shadow:0 0 6px rgba(34,197,94,0.65);
+  animation:statusPulse 2.2s ease-in-out infinite;
+}
+@keyframes statusPulse{0%,100%{opacity:1;}50%{opacity:0.35;}}
+.coach-title-sm{
+  font-family:'Orbitron',sans-serif;font-size:0.7rem;font-weight:700;
+  letter-spacing:0.1em;color:#fff;text-transform:uppercase;
+}
+.coach-subtitle-sm{
+  font-size:0.67rem;color:rgba(232,221,208,0.35);
+  display:flex;align-items:center;gap:0.4rem;font-weight:300;margin-top:0.15rem;
+}
+.coach-messages{
+  flex:1;overflow-y:auto;padding:1.2rem;
+  display:flex;flex-direction:column;gap:0.9rem;
+  scrollbar-width:thin;scrollbar-color:rgba(255,159,28,0.18) transparent;
+  scroll-behavior:smooth;
+}
+.chat-msg{
+  max-width:84%;padding:0.78rem 1rem;border-radius:4px;
+  font-size:0.8rem;line-height:1.6;font-weight:400;
+  animation:msgIn 0.42s var(--ease-bounce);
+}
+@keyframes msgIn{from{opacity:0;transform:translateY(16px) scale(0.9);}to{opacity:1;transform:translateY(0) scale(1);}}
+.chat-msg.bot{
+  background:rgba(255,159,28,0.06);border:1px solid rgba(255,159,28,0.12);
+  color:rgba(232,221,208,0.8);align-self:flex-start;border-radius:4px 14px 14px 4px;
+}
+.chat-msg.user{
+  background:rgba(255,159,28,0.13);border:1px solid rgba(255,159,28,0.22);
+  color:#fff;align-self:flex-end;border-radius:14px 4px 4px 14px;
+}
+.typing-indicator{
+  display:flex;align-items:center;gap:5px;padding:0.75rem 1rem;
+  background:rgba(255,159,28,0.05);border:1px solid rgba(255,159,28,0.1);
+  border-radius:4px 14px 14px 4px;align-self:flex-start;width:fit-content;
+}
+.typing-indicator span{
+  width:5px;height:5px;border-radius:50%;background:var(--amber);
+  animation:typingBounce 1.3s ease-in-out infinite;
+}
+.typing-indicator span:nth-child(2){animation-delay:0.22s;}
+.typing-indicator span:nth-child(3){animation-delay:0.44s;}
+@keyframes typingBounce{0%,80%,100%{transform:scale(0.5);opacity:0.25;}40%{transform:scale(1);opacity:1;}}
+.quick-chips{
+  display:flex;flex-wrap:wrap;gap:0.5rem;
+  padding:0.8rem 1.2rem;border-top:1px solid rgba(255,159,28,0.06);flex-shrink:0;
+}
+.chip{
+  font-family:'Orbitron',sans-serif;font-size:0.54rem;font-weight:600;
+  letter-spacing:0.12em;text-transform:uppercase;padding:0.38rem 0.78rem;
+  border:1px solid rgba(255,159,28,0.2);background:rgba(255,159,28,0.04);
+  color:rgba(232,221,208,0.5);border-radius:3px;cursor:none;white-space:nowrap;
+  transition:border-color 0.28s,color 0.28s,background 0.28s,transform 0.28s var(--ease-bounce);
+}
+.chip:hover{
+  border-color:rgba(255,159,28,0.5);color:var(--amber);
+  background:rgba(255,159,28,0.1);transform:translateY(-2px);
+}
+.coach-input-wrap{display:flex;border-top:1px solid rgba(255,159,28,0.08);flex-shrink:0;}
+.coach-input{
+  flex:1;background:transparent;border:none;outline:none;
+  padding:0.88rem 1.2rem;font-size:0.8rem;
+  color:rgba(232,221,208,0.82);font-family:'Inter',sans-serif;
+  font-weight:300;caret-color:var(--amber);
+}
+.coach-input::placeholder{color:rgba(232,221,208,0.2);}
+.coach-send{
+  padding:0.88rem 1.2rem;background:rgba(255,159,28,0.07);
+  border:none;border-left:1px solid rgba(255,159,28,0.08);
+  color:var(--amber);cursor:none;font-size:1rem;
+  transition:background 0.28s,transform 0.2s;
+}
+.coach-send:hover{background:rgba(255,159,28,0.18);transform:scale(1.1);}
+/* ── BACK TO TOP ── */
+#back-top{
+  position:fixed;bottom:2rem;left:2rem;z-index:800;
+  width:46px;height:46px;display:flex;align-items:center;justify-content:center;
+  background:rgba(8,4,1,0.88);border:1px solid rgba(255,159,28,0.28);
+  backdrop-filter:blur(16px);cursor:none;
+  color:var(--amber);font-size:1rem;font-weight:bold;
+  opacity:0;transform:translateY(14px);
+  clip-path:polygon(4px 0%,100% 0%,calc(100% - 4px) 100%,0% 100%);
+  transition:opacity 0.4s var(--ease-smooth),transform 0.4s var(--ease-smooth),box-shadow 0.35s,border-color 0.35s;
+}
+#back-top.visible{opacity:1;transform:translateY(0);}
+#back-top:hover{box-shadow:0 0 25px rgba(255,159,28,0.3);border-color:var(--amber);transform:translateY(-3px);}
+/* ── FOOTER ── */
+footer{
+  position:relative;z-index:10;
+  border-top:1px solid rgba(255,159,28,0.07);
+  background:rgba(3,1,0,0.96);backdrop-filter:blur(28px);
+}
+/* ── REVEAL STATES ── */
+.reveal{opacity:0;transform:translateY(36px);}
+.reveal-left{opacity:0;transform:translateX(-44px);}
+.reveal-right{opacity:0;transform:translateX(44px);}
+.reveal-scale{opacity:0;transform:scale(0.88);}
+/* ── MOBILE MENU ── */
+.hamburger{display:none;flex-direction:column;gap:5px;cursor:none;background:none;border:none;padding:4px;}
+.hamburger span{width:24px;height:1.5px;background:rgba(232,221,208,0.75);transition:transform 0.38s var(--ease-smooth),opacity 0.38s;display:block;}
+.hamburger.open span:nth-child(1){transform:translateY(6.5px) rotate(45deg);}
+.hamburger.open span:nth-child(2){opacity:0;transform:scaleX(0);}
+.hamburger.open span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg);}
+#mobile-menu{
+  display:none;position:fixed;top:72px;left:0;right:0;
+  background:rgba(3,1,0,0.98);backdrop-filter:blur(32px);
+  border-bottom:1px solid rgba(255,159,28,0.12);
+  padding:1.5rem 2rem;z-index:499;flex-direction:column;gap:1.2rem;
+  transform:translateY(-8px);opacity:0;
+  transition:transform 0.4s var(--ease-smooth),opacity 0.4s;
+}
+#mobile-menu.active{display:flex;transform:translateY(0);opacity:1;}
+#mobile-menu a{
+  font-family:'Orbitron',sans-serif;font-size:0.74rem;font-weight:600;
+  letter-spacing:0.2em;color:rgba(232,221,208,0.65);text-decoration:none;
+  text-transform:uppercase;
+  transition:color 0.28s,padding-left 0.28s var(--ease-smooth);
+}
+#mobile-menu a:hover{color:var(--amber);padding-left:0.5rem;}
+/* ── SKILL TAGS ── */
+.skill-tag{
+  font-family:'Orbitron',sans-serif;font-size:0.5rem;letter-spacing:0.12em;
+  padding:0.22rem 0.52rem;border:1px solid rgba(255,159,28,0.18);
+  color:rgba(255,159,28,0.55);border-radius:3px;
+  transition:border-color 0.3s,color 0.3s,background 0.3s,transform 0.3s var(--ease-bounce);
+}
+.glass-card:hover .skill-tag{
+  border-color:rgba(255,159,28,0.4);color:rgba(255,159,28,0.85);
+  background:rgba(255,159,28,0.06);
+}
+/* ── PARTICLES ── */
+.spark{
+  position:fixed;pointer-events:none;z-index:9997;
+  border-radius:50%;background:var(--amber);
+  box-shadow:0 0 6px var(--amber);
+}
+#hero-particles{position:absolute;inset:0;z-index:1;pointer-events:none;}
+/* ── AMBER SECTION DIVIDER LINE ── */
+.amber-line{
+  display:block;width:100%;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,159,28,0.25),transparent);
+  margin:0;
+}
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:rgba(5,2,1,0.5);}
+::-webkit-scrollbar-thumb{background:rgba(255,159,28,0.25);border-radius:2px;}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,159,28,0.45);}
+/* ── RESPONSIVE ── */
+@media(max-width:900px){.nav-links,.nav-cta{display:none;}.hamburger{display:flex;}}
+@media(max-width:640px){
+  .stats-bar{grid-template-columns:repeat(2,1fr);}
+  #coach-panel{width:calc(100vw - 2rem);right:1rem;bottom:5rem;}
+  #back-top{display:none;}
+}
+@media(max-width:768px){
+  .about-grid,.visit-grid{grid-template-columns:1fr!important;}
+  .membership-grid{grid-template-columns:1fr!important;}
+}
+@media(max-width:900px){.membership-grid{grid-template-columns:1fr 1fr!important;}}
+@media(prefers-reduced-motion:reduce){
+  *{animation-duration:0.01ms!important;transition-duration:0.01ms!important;}
+}
+</style>
+</head>
+<body>
+<div class="grain-overlay"></div>
+<canvas id="chain-canvas"></canvas>
+<div id="progress-bar"></div>
+<div id="cursor-dot"></div>
+<div id="cursor-ring"></div>
+<!-- ══ NAVBAR ══ -->
+<nav id="navbar">
+  <a href="#hero" class="nav-logo-wrap">
+    <img src="r-360-logo.jpg" alt="ROAR360 Logo" class="nav-logo-img" style="height:52px;width:auto;">
+    <span class="nav-wordmark">ROAR<span>360</span></span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#services">Services</a></li>
+    <li><a href="#team">Team</a></li>
+    <li><a href="#membership">Membership</a></li>
+    <li><a href="#reviews">Reviews</a></li>
+    <li><a href="#visit">Visit</a></li>
+  </ul>
+  <a href="https://wa.me/917337441740?text=Hi%20Roar360!%20I%27m%20ready%20to%20join%20the%20elite." class="nav-cta" target="_blank" rel="noopener">Enroll Now</a>
+  <button class="hamburger" id="hamburger-btn" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+<div id="mobile-menu">
+  <a href="#about">About</a>
+  <a href="#services">Services</a>
+  <a href="#team">Team</a>
+  <a href="#membership">Membership</a>
+  <a href="#reviews">Reviews</a>
+  <a href="#visit">Visit</a>
+  <a href="https://wa.me/917337441740" target="_blank" rel="noopener" style="color:var(--amber);">⚡ Enroll Now</a>
+</div>
+<!-- ══ HERO ══ -->
+<section id="hero" class="section-wrap">
+  <canvas id="hero-particles"></canvas>
+  <p class="hero-eyebrow" id="hero-eyebrow">▸ Shivarampally, Hyderabad &nbsp;|&nbsp; Est. 2018 &nbsp;|&nbsp; Members Only</p>
+  <div class="hero-logo-wrap" id="hero-logo">
+    <div class="logo-3d-container" id="logo3d">
+      <div class="logo-3d-inner" id="logo3dInner">
+        <div class="logo-glow-ring"></div>
+        <div class="logo-glow-ring-2"></div>
+        <img src="r-360-logo.jpg" alt="ROAR360 Logo" id="hero-logo-img">
+      </div>
+    </div>
+  </div>
+  <h1 class="hero-title" id="hero-title">
+    FORGE<br><span class="amber-word">YOUR</span><br>LEGEND
+  </h1>
+  <p class="hero-sub" id="hero-sub">Hyderabad's Most Exclusive Fitness Club</p>
+  <p class="hero-tagline" id="hero-tagline">Where potential becomes power. Where <em>warriors are sculpted.</em></p>
+  <div class="hero-cta-group" id="hero-cta">
+    <a href="#membership" class="btn-primary">⚡ Claim Your Membership</a>
+    <a href="#about" class="btn-outline">↓ Discover More</a>
+  </div>
+</section>
+<!-- ══ STATS ══ -->
+<div class="stats-bar section-wrap">
+  <div class="stat-item"><div class="stat-num" data-target="435" data-suffix="+">0</div><div class="stat-label">Elite Members</div></div>
+  <div class="stat-item"><div class="stat-num" data-target="4.8" data-suffix="★" data-decimal="1">0</div><div class="stat-label">Star Rating</div></div>
+  <div class="stat-item"><div class="stat-num" data-target="6" data-suffix="+ Yrs">0</div><div class="stat-label">Years of Excellence</div></div>
+  <div class="stat-item"><div class="stat-num" data-target="12" data-suffix="">0</div><div class="stat-label">Elite Services</div></div>
+</div>
+<!-- ══ ABOUT ══ -->
+<section id="about" class="section-wrap" style="padding:7rem 1.5rem;position:relative;">
+  <div style="max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:center;" class="about-grid">
+    <div class="reveal-left">
+      <span class="section-eyebrow">Our Philosophy</span>
+      <h2 class="section-title">THE ART OF<br><span>TRANSFORMATION</span></h2>
+      <div class="section-divider"></div>
+      <p class="about-body" style="margin-bottom:1.3rem;">ROAR360 Fitness Club is <strong>not a gym</strong> — it's a movement. Located in the heart of <em>Shivarampally, Hyderabad</em>, we have been sculpting champions for over <strong>6 years</strong>, earning a rare <em>4.8-star</em> rating from 435+ members who chose to rise above.</p>
+      <p class="about-body" style="margin-bottom:1.3rem;">Our unisex facility fuses <strong>luxury aesthetics</strong> with raw performance infrastructure. State-of-the-art equipment, certified trainers, dedicated women's hours, steam bath, and nutrition consulting — everything <em>elite fitness demands.</em></p>
+      <p class="about-body">Whether beginning your journey or chasing the next level, ROAR360 is where <strong>potential becomes power.</strong></p>
+    </div>
+    <div class="reveal-right" style="display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;">
+      <div class="glass-card" style="padding:1.5rem;text-align:center;"><div style="font-size:1.8rem;margin-bottom:0.5rem;">🏆</div><div class="service-title" style="font-size:0.67rem;margin-bottom:0.4rem;">Premium Equipment</div><div class="service-desc" style="font-size:0.74rem;">Every machine sourced for peak performance.</div></div>
+      <div class="glass-card" style="padding:1.5rem;text-align:center;margin-top:1.5rem;"><div style="font-size:1.8rem;margin-bottom:0.5rem;">👩</div><div class="service-title" style="font-size:0.67rem;margin-bottom:0.4rem;">Women-Inclusive</div><div class="service-desc" style="font-size:0.74rem;">Dedicated women-only hours in a safe environment.</div></div>
+      <div class="glass-card" style="padding:1.5rem;text-align:center;"><div style="font-size:1.8rem;margin-bottom:0.5rem;">🧬</div><div class="service-title" style="font-size:0.67rem;margin-bottom:0.4rem;">Expert Trainers</div><div class="service-desc" style="font-size:0.74rem;">Certified coaches designing personalized programs.</div></div>
+      <div class="glass-card" style="padding:1.5rem;text-align:center;margin-top:1.5rem;"><div style="font-size:1.8rem;margin-bottom:0.5rem;">❤️</div><div class="service-title" style="font-size:0.67rem;margin-bottom:0.4rem;">Health Monitoring</div><div class="service-desc" style="font-size:0.74rem;">Medical-grade BP & heart rate for smart training.</div></div>
+    </div>
+  </div>
+</section>
+<!-- ══ SERVICES ══ -->
+<section id="services" class="section-wrap" style="padding:6rem 1.5rem;background:rgba(0,0,0,0.35);">
+  <div style="max-width:1100px;margin:0 auto;">
+    <div class="reveal" style="text-align:center;margin-bottom:4rem;">
+      <span class="section-eyebrow">What We Offer</span>
+      <h2 class="section-title">BUILT FOR <span>WARRIORS</span></h2>
+      <div class="section-divider" style="margin:1.2rem auto 0;"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:1.4rem;">
+      <div class="glass-card" style="padding:1.8rem;"><div class="service-icon">🏋️</div><div class="service-title">Weight Training</div><div class="service-desc">Progressive overload programs for strength, size, and peak athletic performance. Every rep engineered.</div></div>
+      <div class="glass-card" style="padding:1.8rem;"><div class="service-icon">🏃</div><div class="service-title">Cardio & CrossFit</div><div class="service-desc">High-energy circuits and CrossFit-inspired metabolic conditioning that destroys limits.</div></div>
+      <div class="glass-card" style="padding:1.8rem;"><div class="service-icon">💃</div><div class="service-title">Zumba Classes</div><div class="service-desc">Dance-based fitness that torches calories while building coordination and rhythm.</div></div>
+      <div class="glass-card" style="padding:1.8rem;"><div class="service-icon">👤</div><div class="service-title">Personal Training</div><div class="service-desc">1-on-1 sessions with elite certified coaches, tailored precisely to your body and goals.</div></div>
+      <div class="glass-card" style="padding:1.8rem;"><div class="service-icon">🥗</div><div class="service-title">Nutrition Consulting</div><div class="service-desc">Expert diet architecture and macro planning for optimal body transformation results.</div></div>
+      <div class="glass-card" style="padding:1.8rem;"><div class="service-icon">💪</div><div class="service-title">Muscle Building</div><div class="service-desc">Scientifically structured hypertrophy and muscle mass protocols for visible gains.</div></div>
+      <div class="glass-card" style="padding:1.8rem;"><div class="service-icon">⚖️</div><div class="service-title">Weight Management</div><div class="service-desc">Comprehensive loss and gain protocols backed by evidence-based expert support.</div></div>
+      <div class="glass-card" style="padding:1.8rem;"><div class="service-icon">🧖</div><div class="service-title">Steam Bath</div><div class="service-desc">Luxury recovery steam sessions for deep muscle relaxation and post-workout restoration.</div></div>
+      <div class="glass-card" style="padding:1.8rem;"><div class="service-icon">🔐</div><div class="service-title">Locker Facility</div><div class="service-desc">Secure personal lockers for your valuables — focus completely on your performance.</div></div>
+      <div class="glass-card" style="padding:1.8rem;"><div class="service-icon">🧬</div><div class="service-title">Fitness Testing</div><div class="service-desc">Advanced body composition analysis and benchmarking. Know exactly where you stand.</div></div>
+      <div class="glass-card" style="padding:1.8rem;"><div class="service-icon">❤️</div><div class="service-title">Health Monitoring</div><div class="service-desc">BP and heart rate testing — train smart, train safe, train for the long game.</div></div>
+      <div class="glass-card" style="padding:1.8rem;"><div class="service-icon">🎓</div><div class="service-title">Certified Trainers</div><div class="service-desc">Every coach is certified, experienced, and relentlessly dedicated to your transformation.</div></div>
+    </div>
+  </div>
+</section>
+<!-- ══ TEAM ══ -->
+<section id="team" class="section-wrap" style="padding:7rem 1.5rem;">
+  <div style="max-width:1100px;margin:0 auto;">
+    <div class="reveal" style="text-align:center;margin-bottom:4rem;">
+      <span class="section-eyebrow">The Architects of Excellence</span>
+      <h2 class="section-title">MEET THE <span>ELITE TEAM</span></h2>
+      <div class="section-divider" style="margin:1.2rem auto 0;"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1.5rem;">
+      <div class="glass-card" style="padding:0;position:relative;overflow:hidden;">
+        <div class="founder-badge">Founder</div>
+        <div class="team-initials">AS</div>
+        <div style="padding:1.4rem;">
+          <div class="team-badge">Head Coach & Founder</div>
+          <div class="team-name">ALI SIR</div>
+          <div class="team-role">The visionary behind ROAR360. 10+ years sculpting elite athletes. National-level competitor & certified strength coach.</div>
+          <div style="margin-top:0.9rem;display:flex;gap:0.5rem;flex-wrap:wrap;"><span class="skill-tag">Strength</span><span class="skill-tag">Nutrition</span><span class="skill-tag">Leadership</span></div>
+        </div>
+      </div>
+      <div class="glass-card" style="padding:0;overflow:hidden;">
+        <div class="team-initials">IA</div>
+        <div style="padding:1.4rem;">
+          <div class="team-badge">Elite Trainer</div>
+          <div class="team-name">IMRAN ALI</div>
+          <div class="team-role">Specialist in metabolic conditioning and HIIT. Known for pushing members past limits with precision and discipline.</div>
+          <div style="margin-top:0.9rem;display:flex;gap:0.5rem;flex-wrap:wrap;"><span class="skill-tag">CrossFit</span><span class="skill-tag">HIIT</span></div>
+        </div>
+      </div>
+      <div class="glass-card" style="padding:0;overflow:hidden;">
+        <div class="team-initials">KS</div>
+        <div style="padding:1.4rem;">
+          <div class="team-badge">Senior Coach</div>
+          <div class="team-name">KABIR SINGH</div>
+          <div class="team-role">Body composition expert with deep expertise in hypertrophy science. Crafts individualized muscle-building blueprints.</div>
+          <div style="margin-top:0.9rem;display:flex;gap:0.5rem;flex-wrap:wrap;"><span class="skill-tag">Hypertrophy</span><span class="skill-tag">Physique</span></div>
+        </div>
+      </div>
+      <div class="glass-card" style="padding:0;overflow:hidden;">
+        <div class="team-initials">ZK</div>
+        <div style="padding:1.4rem;">
+          <div class="team-badge">Fitness Coach</div>
+          <div class="team-name">ZAID KHAN</div>
+          <div class="team-role">Cardio specialist and women's wellness expert. Combines Zumba, functional training, and health monitoring.</div>
+          <div style="margin-top:0.9rem;display:flex;gap:0.5rem;flex-wrap:wrap;"><span class="skill-tag">Zumba</span><span class="skill-tag">Cardio</span><span class="skill-tag">Wellness</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- ══ MEMBERSHIP ══ -->
+<section id="membership" class="section-wrap" style="padding:7rem 1.5rem;background:rgba(0,0,0,0.4);">
+  <div style="max-width:1020px;margin:0 auto;">
+    <div class="reveal" style="text-align:center;margin-bottom:1rem;">
+      <span class="section-eyebrow">Investment in Excellence</span>
+      <h2 class="section-title">CHOOSE YOUR <span>COMMITMENT</span></h2>
+      <div class="section-divider" style="margin:1.2rem auto 0;"></div>
+    </div>
+    <p class="reveal" style="text-align:center;color:rgba(232,221,208,0.35);font-size:0.8rem;letter-spacing:0.05em;margin-bottom:3.5rem;font-weight:300;">Elite memberships. No free trials. No compromise. This is ROAR360.</p>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;" class="membership-grid">
+      <div class="glass-card membership-card" style="padding:2rem;">
+        <div class="plan-badge">Monthly</div>
+        <div class="plan-name">CHALLENGER</div>
+        <div class="plan-price"><sup>₹</sup>2,999</div>
+        <div class="plan-period">per month</div>
+        <hr class="plan-divider">
+        <div class="plan-feature"><span class="check">◆</span> Full gym access (all equipment)</div>
+        <div class="plan-feature"><span class="check">◆</span> Group classes (Zumba, CrossFit)</div>
+        <div class="plan-feature"><span class="check">◆</span> Locker facility included</div>
+        <div class="plan-feature"><span class="check">◆</span> Basic fitness assessment</div>
+        <div class="plan-feature"><span class="check">◆</span> Weekday 24/7 access</div>
+        <div class="plan-feature" style="opacity:0.28;"><span class="check">◆</span> Personal trainer sessions</div>
+        <div class="plan-feature" style="opacity:0.28;"><span class="check">◆</span> Nutrition consulting</div>
+        <div style="margin-top:1.8rem;"><a href="https://wa.me/917337441740?text=Hi%20Roar360!%20I%20want%20Monthly%20Challenger%20₹2999." class="btn-outline" style="display:block;text-align:center;font-size:0.6rem;" target="_blank" rel="noopener">Enroll Now</a></div>
+      </div>
+      <div class="glass-card membership-card featured" style="padding:2rem;position:relative;">
+        <div class="popular-tag">Most Popular</div>
+        <div class="plan-badge">Quarterly</div>
+        <div class="plan-name">WARRIOR</div>
+        <div class="plan-price"><sup>₹</sup>7,999</div>
+        <div class="plan-period">per 3 months · saves ₹998</div>
+        <hr class="plan-divider">
+        <div class="plan-feature"><span class="check">◆</span> Full gym access (all equipment)</div>
+        <div class="plan-feature"><span class="check">◆</span> All group classes included</div>
+        <div class="plan-feature"><span class="check">◆</span> 4 personal trainer sessions/mo</div>
+        <div class="plan-feature"><span class="check">◆</span> Nutrition consulting session</div>
+        <div class="plan-feature"><span class="check">◆</span> Steam bath access</div>
+        <div class="plan-feature"><span class="check">◆</span> Full body composition analysis</div>
+        <div class="plan-feature"><span class="check">◆</span> Weekday 24/7 + Sunday access</div>
+        <div style="margin-top:1.8rem;"><a href="https://wa.me/917337441740?text=Hi%20Roar360!%20I%20want%20Quarterly%20Warrior%20₹7999." class="btn-primary" style="display:block;text-align:center;font-size:0.6rem;clip-path:none;" target="_blank" rel="noopener">Enroll Now</a></div>
+      </div>
+      <div class="glass-card membership-card" style="padding:2rem;">
+        <div class="plan-badge">Annual</div>
+        <div class="plan-name">LEGEND</div>
+        <div class="plan-price"><sup>₹</sup>28,999</div>
+        <div class="plan-period">per year · saves ₹6,989</div>
+        <hr class="plan-divider">
+        <div class="plan-feature"><span class="check">◆</span> Unlimited access — full year</div>
+        <div class="plan-feature"><span class="check">◆</span> Unlimited personal trainer sessions</div>
+        <div class="plan-feature"><span class="check">◆</span> Monthly nutrition consulting</div>
+        <div class="plan-feature"><span class="check">◆</span> Monthly body composition scans</div>
+        <div class="plan-feature"><span class="check">◆</span> Unlimited steam bath</div>
+        <div class="plan-feature"><span class="check">◆</span> VIP locker (dedicated)</div>
+        <div class="plan-feature"><span class="check">◆</span> Priority booking — all classes</div>
+        <div style="margin-top:1.8rem;"><a href="https://wa.me/917337441740?text=Hi%20Roar360!%20I%20want%20Annual%20Legend%20₹28999." class="btn-outline" style="display:block;text-align:center;font-size:0.6rem;" target="_blank" rel="noopener">Enroll Now</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- ══ REVIEWS ══ -->
+<section id="reviews" class="section-wrap" style="padding:6rem 0;">
+  <div class="reveal" style="max-width:1100px;margin:0 auto 3rem;padding:0 1.5rem;">
+    <span class="section-eyebrow">435+ Verified Members</span>
+    <h2 class="section-title">WHAT THE <span>WARRIORS</span> SAY</h2>
+    <div class="section-divider"></div>
+  </div>
+  <div class="marquee-wrap">
+    <div class="marquee-track" id="marquee-track">
+      <div class="review-card"><div class="review-stars">★★★★★</div><div class="review-text">"Ali Sir's approach changed my life. Lost 18kg in 5 months with a program tailored specifically for me. ROAR360 is absolutely elite."</div><div class="review-author">— Rahul M. | Member since 2022</div></div>
+      <div class="review-card"><div class="review-stars">★★★★★</div><div class="review-text">"Best gym in Hyderabad, period. The equipment quality, trainers, the atmosphere — nothing comes close. Kabir Sir's programs are 🔥"</div><div class="review-author">— Priya S. | Member since 2023</div></div>
+      <div class="review-card"><div class="review-stars">★★★★★</div><div class="review-text">"Imran Sir's CrossFit sessions are brutal in the best way. Went from 22% to 12% body fat in 4 months. ROAR360 is the real deal."</div><div class="review-author">— Arjun K. | Member since 2021</div></div>
+      <div class="review-card"><div class="review-stars">★★★★★</div><div class="review-text">"As a woman, I felt completely safe and empowered here. Zaid Sir's Zumba and the women-only hours are a game changer."</div><div class="review-author">— Fatima A. | Member since 2023</div></div>
+      <div class="review-card"><div class="review-stars">★★★★★</div><div class="review-text">"The steam bath recovery alone is worth the membership. World-class facility, world-class trainers. ROAR360 delivered on every promise."</div><div class="review-author">— Sanjay R. | Member since 2020</div></div>
+      <div class="review-card"><div class="review-stars">★★★★★</div><div class="review-text">"Nutrition consulting + personal training combo is elite. I've tried 3 gyms in Hyderabad — none come close to this professionalism."</div><div class="review-author">— Meera T. | Member since 2022</div></div>
+      <div class="review-card"><div class="review-stars">★★★★★</div><div class="review-text">"Ali Sir doesn't let you make excuses. 6 months in and I've broken every personal record I've ever set. This gym builds legends."</div><div class="review-author">— Vikram N. | Member since 2023</div></div>
+      <div class="review-card"><div class="review-stars">★★★★★</div><div class="review-text">"The health monitoring for members 35+ is thoughtful and professional. They genuinely care about your longevity."</div><div class="review-author">— Suresh B. | Member since 2021</div></div>
+      <!-- Duplicates for infinite loop -->
+      <div class="review-card"><div class="review-stars">★★★★★</div><div class="review-text">"Ali Sir's approach changed my life. Lost 18kg in 5 months with a program tailored specifically for me. ROAR360 is absolutely elite."</div><div class="review-author">— Rahul M. | Member since 2022</div></div>
+      <div class="review-card"><div class="review-stars">★★★★★</div><div class="review-text">"Best gym in Hyderabad, period. The equipment quality, trainers, the atmosphere — nothing comes close. Kabir Sir's programs are 🔥"</div><div class="review-author">— Priya S. | Member since 2023</div></div>
+      <div class="review-card"><div class="review-stars">★★★★★</div><div class="review-text">"Imran Sir's CrossFit sessions are brutal in the best way. Went from 22% to 12% body fat in 4 months. ROAR360 is the real deal."</div><div class="review-author">— Arjun K. | Member since 2021</div></div>
+      <div class="review-card"><div class="review-stars">★★★★★</div><div class="review-text">"As a woman, I felt completely safe and empowered here. Zaid Sir's Zumba and the women-only hours are a game changer."</div><div class="review-author">— Fatima A. | Member since 2023</div></div>
+      <div class="review-card"><div class="review-stars">★★★★★</div><div class="review-text">"The steam bath recovery alone is worth the membership. World-class facility, world-class trainers. ROAR360 delivered on every promise."</div><div class="review-author">— Sanjay R. | Member since 2020</div></div>
+      <div class="review-card"><div class="review-stars">★★★★★</div><div class="review-text">"Nutrition consulting + personal training combo is elite. I've tried 3 gyms in Hyderabad — none come close to this professionalism."</div><div class="review-author">— Meera T. | Member since 2022</div></div>
+      <div class="review-card"><div class="review-stars">★★★★★</div><div class="review-text">"Ali Sir doesn't let you make excuses. 6 months in and I've broken every personal record I've ever set. This gym builds legends."</div><div class="review-author">— Vikram N. | Member since 2023</div></div>
+      <div class="review-card"><div class="review-stars">★★★★★</div><div class="review-text">"The health monitoring for members 35+ is thoughtful and professional. They genuinely care about your longevity."</div><div class="review-author">— Suresh B. | Member since 2021</div></div>
+    </div>
+  </div>
+</section>
+<!-- ══ VISIT ══ -->
+<section id="visit" class="section-wrap" style="padding:7rem 1.5rem;background:rgba(0,0,0,0.35);">
+  <div style="max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:start;" class="visit-grid">
+    <div>
+      <div class="reveal-left">
+        <span class="section-eyebrow">Find Us</span>
+        <h2 class="section-title">VISIT THE <span>FORGE</span></h2>
+        <div class="section-divider"></div>
+      </div>
+      <div class="glass-card reveal-left" style="padding:2rem;margin-bottom:1.5rem;">
+        <div style="font-family:'Orbitron',sans-serif;font-size:0.6rem;font-weight:700;letter-spacing:0.26em;text-transform:uppercase;color:var(--amber);margin-bottom:1.2rem;">Operating Hours</div>
+        <div class="hours-row"><span class="hours-day">Monday – Friday</span><span class="hours-time">Open 24 Hours</span></div>
+        <div class="hours-row"><span class="hours-day">Saturday</span><span class="hours-time">Open 24 Hours</span></div>
+        <div class="hours-row"><span class="hours-day">Sunday</span><span class="hours-time">5:00 PM – 10:00 PM</span></div>
+      </div>
+      <div class="glass-card reveal-left" style="padding:2rem;">
+        <div style="font-family:'Orbitron',sans-serif;font-size:0.6rem;font-weight:700;letter-spacing:0.26em;text-transform:uppercase;color:var(--amber);margin-bottom:1.2rem;">Location & Contact</div>
+        <div class="location-detail"><span class="icon">📍</span><span>Shivarampally, Hyderabad,<br>Telangana, India</span></div>
+        <div class="location-detail"><span class="icon">📞</span><span>+91 73374 41740</span></div>
+        <div class="location-detail"><span class="icon">⭐</span><span>4.8-star rated | 435+ verified members</span></div>
+        <div style="margin-top:1.5rem;">
+          <a href="https://wa.me/917337441740?text=Hi%20Roar360!%20I%27m%20ready%20to%20join." class="wa-btn" target="_blank" rel="noopener"><span style="font-size:1rem;">💬</span> Chat on WhatsApp</a>
+        </div>
+      </div>
+    </div>
+    <div class="reveal-right">
+      <div class="glass-card" style="padding:0;overflow:hidden;min-height:420px;position:relative;">
+        <div style="position:absolute;top:0;left:0;right:0;z-index:2;padding:0.75rem 1rem;background:linear-gradient(180deg,rgba(5,2,1,0.85),transparent);pointer-events:none;">
+          <div style="font-family:'Orbitron',sans-serif;font-size:0.56rem;font-weight:700;letter-spacing:0.2em;color:var(--amber);text-transform:uppercase;">Shivarampally, Hyderabad</div>
+        </div>
+        <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d15228.055576046753!2d78.39!3d17.37!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bcb96d3c07f!2sShivarampally%2C%20Hyderabad%2C%20Telangana!5e0!3m2!1sen!2sin!4v1700000000000"
+          width="100%" height="100%"
+          style="border:0;filter:invert(92%) hue-rotate(180deg) saturate(0.4) brightness(0.72);position:absolute;inset:0;width:100%;height:100%;"
+          allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- ══ FOOTER ══ -->
+<footer class="section-wrap" style="padding:3rem 1.5rem;">
+  <div style="max-width:1100px;margin:0 auto;">
+    <div style="display:flex;flex-wrap:wrap;gap:2rem;justify-content:space-between;align-items:center;margin-bottom:2rem;">
+      <div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:2.1rem;letter-spacing:0.12em;color:#fff;line-height:1;margin-bottom:0.3rem;">ROAR<span style="color:var(--amber);">360</span></div>
+        <div style="font-family:'Orbitron',sans-serif;font-size:0.53rem;letter-spacing:0.3em;color:rgba(232,221,208,0.25);text-transform:uppercase;">Forge Your Legend</div>
+      </div>
+      <div style="display:flex;gap:1.5rem;flex-wrap:wrap;">
+        <a href="#about" style="font-family:'Orbitron',sans-serif;font-size:0.56rem;letter-spacing:0.18em;color:rgba(232,221,208,0.35);text-decoration:none;text-transform:uppercase;transition:color 0.3s,transform 0.3s;" onmouseover="this.style.color='var(--amber)';this.style.transform='translateY(-2px)'" onmouseout="this.style.color='rgba(232,221,208,0.35)';this.style.transform='translateY(0)'">About</a>
+        <a href="#services" style="font-family:'Orbitron',sans-serif;font-size:0.56rem;letter-spacing:0.18em;color:rgba(232,221,208,0.35);text-decoration:none;text-transform:uppercase;transition:color 0.3s,transform 0.3s;" onmouseover="this.style.color='var(--amber)';this.style.transform='translateY(-2px)'" onmouseout="this.style.color='rgba(232,221,208,0.35)';this.style.transform='translateY(0)'">Services</a>
+        <a href="#team" style="font-family:'Orbitron',sans-serif;font-size:0.56rem;letter-spacing:0.18em;color:rgba(232,221,208,0.35);text-decoration:none;text-transform:uppercase;transition:color 0.3s,transform 0.3s;" onmouseover="this.style.color='var(--amber)';this.style.transform='translateY(-2px)'" onmouseout="this.style.color='rgba(232,221,208,0.35)';this.style.transform='translateY(0)'">Team</a>
+        <a href="#membership" style="font-family:'Orbitron',sans-serif;font-size:0.56rem;letter-spacing:0.18em;color:rgba(232,221,208,0.35);text-decoration:none;text-transform:uppercase;transition:color 0.3s,transform 0.3s;" onmouseover="this.style.color='var(--amber)';this.style.transform='translateY(-2px)'" onmouseout="this.style.color='rgba(232,221,208,0.35)';this.style.transform='translateY(0)'">Membership</a>
+        <a href="#visit" style="font-family:'Orbitron',sans-serif;font-size:0.56rem;letter-spacing:0.18em;color:rgba(232,221,208,0.35);text-decoration:none;text-transform:uppercase;transition:color 0.3s,transform 0.3s;" onmouseover="this.style.color='var(--amber)';this.style.transform='translateY(-2px)'" onmouseout="this.style.color='rgba(232,221,208,0.35)';this.style.transform='translateY(0)'">Visit</a>
+      </div>
+      <a href="https://wa.me/917337441740?text=Hi%20Roar360!%20I%27m%20ready%20to%20join." class="btn-primary" style="font-size:0.6rem;" target="_blank" rel="noopener">⚡ Join Now</a>
+    </div>
+    <div style="border-top:1px solid rgba(255,159,28,0.06);padding-top:1.5rem;display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;align-items:center;">
+      <div style="font-size:0.7rem;color:rgba(232,221,208,0.2);font-weight:300;">© 2024 ROAR360 Fitness Club. Shivarampally, Hyderabad. All rights reserved.</div>
+      <div style="font-family:'Orbitron',sans-serif;font-size:0.5rem;letter-spacing:0.15em;color:rgba(232,221,208,0.15);text-transform:uppercase;">Elite Members Only</div>
+    </div>
+  </div>
+</footer>
+<!-- ══ VIRTUAL COACH ══ -->
+<div id="coach-btn">
+  <div class="coach-pulse-ring"></div>
+  <div class="coach-pulse-ring"></div>
+  <div class="coach-pulse-ring"></div>
+  <div class="coach-orb" id="coach-orb">
+    <div class="coach-orb-inner">🤖</div>
+  </div>
+  <div class="coach-label"><span>Virtual Coach</span></div>
+</div>
+<div id="coach-panel">
+  <div class="coach-panel-header">
+    <div class="coach-avatar-sm">🤖</div>
+    <div style="flex:1;">
+      <div class="coach-title-sm">Virtual Coach</div>
+      <div class="coach-subtitle-sm"><div class="coach-status-dot"></div>Online · ROAR360 AI</div>
+    </div>
+    <button id="coach-close" style="background:none;border:none;color:rgba(232,221,208,0.28);font-size:1.1rem;cursor:none;padding:0.25rem;transition:color 0.25s,transform 0.25s;line-height:1;" aria-label="Close" onmouseover="this.style.color='var(--amber)';this.style.transform='rotate(90deg)'" onmouseout="this.style.color='rgba(232,221,208,0.28)';this.style.transform='rotate(0deg)'">✕</button>
+  </div>
+  <div class="coach-messages" id="coach-messages">
+    <div class="chat-msg bot">Welcome to <strong>ROAR360</strong>, warrior. 💪<br><br>I'm your Virtual Coach — ask me about memberships, training, our team, or how to get started. What's your mission today?</div>
+  </div>
+  <div class="quick-chips">
+    <button class="chip" data-msg="What are the membership plans?">💳 Plans</button>
+    <button class="chip" data-msg="Tell me about the team">👥 Team</button>
+    <button class="chip" data-msg="What services do you offer?">🏋️ Services</button>
+    <button class="chip" data-msg="What are the gym hours?">🕐 Hours</button>
+    <button class="chip" data-msg="How do I join ROAR360?">⚡ Join</button>
+  </div>
+  <div class="coach-input-wrap">
+    <input type="text" class="coach-input" id="coach-input" placeholder="Ask your Virtual Coach..." autocomplete="off">
+    <button class="coach-send" id="coach-send" aria-label="Send">➤</button>
+  </div>
+</div>
+<button id="back-top" aria-label="Back to top">↑</button>
+<script>
+// ══════════════════════════════════════
+// SMOOTH SCROLL (native enhanced)
+// ══════════════════════════════════════
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    const target = document.querySelector(a.getAttribute('href'));
+    if (!target) return;
+    e.preventDefault();
+    const offset = 72;
+    const top = target.getBoundingClientRect().top + window.scrollY - offset;
+    window.scrollTo({ top, behavior: 'smooth' });
+    document.getElementById('mobile-menu').classList.remove('active');
+    document.getElementById('hamburger-btn').classList.remove('open');
+  });
+});
+// Back to top
+document.getElementById('back-top').addEventListener('click', () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+// ══════════════════════════════════════
+// CUSTOM CURSOR — buttery smooth
+// ══════════════════════════════════════
+const cursorDot = document.getElementById('cursor-dot');
+const cursorRing = document.getElementById('cursor-ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+let cursorVisible = false;
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cursorDot.style.left = mx + 'px';
+  cursorDot.style.top = my + 'px';
+  if (!cursorVisible) {
+    cursorDot.style.opacity = '1';
+    cursorRing.style.opacity = '0.6';
+    cursorVisible = true;
+  }
+});
+document.addEventListener('mouseleave', () => {
+  cursorDot.style.opacity = '0';
+  cursorRing.style.opacity = '0';
+  cursorVisible = false;
+});
+// Smooth ring follow using lerp
+let rafId;
+function animRing() {
+  rx += (mx - rx) * 0.12;
+  ry += (my - ry) * 0.12;
+  cursorRing.style.left = rx + 'px';
+  cursorRing.style.top = ry + 'px';
+  rafId = requestAnimationFrame(animRing);
+}
+animRing();
+// Click pulse
+document.addEventListener('mousedown', () => {
+  cursorRing.classList.add('click');
+  cursorDot.style.transform = 'translate(-50%,-50%) scale(0.6)';
+});
+document.addEventListener('mouseup', () => {
+  cursorRing.classList.remove('click');
+  cursorDot.style.transform = 'translate(-50%,-50%) scale(1)';
+});
+// Hover states
+document.querySelectorAll('a,button,.chip,.glass-card,.stat-item,.review-card').forEach(el => {
+  el.addEventListener('mouseenter', () => cursorRing.classList.add('hover'));
+  el.addEventListener('mouseleave', () => cursorRing.classList.remove('hover'));
+});
+// ══════════════════════════════════════
+// PROGRESS BAR + SCROLL EFFECTS
+// ══════════════════════════════════════
+const progressBar = document.getElementById('progress-bar');
+const chainCanvas = document.getElementById('chain-canvas');
+const navbar = document.getElementById('navbar');
+const backTop = document.getElementById('back-top');
+let ticking = false;
+window.addEventListener('scroll', () => {
+  if (!ticking) {
+    requestAnimationFrame(() => {
+      const st = window.scrollY;
+      const dh = document.documentElement.scrollHeight - window.innerHeight;
+      progressBar.style.width = (st / dh * 100) + '%';
+      chainCanvas.classList.toggle('blurred', st > 80);
+      navbar.classList.toggle('scrolled', st > 50);
+      backTop.classList.toggle('visible', st > 400);
+      ticking = false;
+    });
+    ticking = true;
+  }
+}, { passive: true });
+// ══════════════════════════════════════
+// HAMBURGER
+// ══════════════════════════════════════
+const hamburgerBtn = document.getElementById('hamburger-btn');
+const mobileMenu = document.getElementById('mobile-menu');
+hamburgerBtn.addEventListener('click', () => {
+  hamburgerBtn.classList.toggle('open');
+  mobileMenu.classList.toggle('active');
+});
+// ══════════════════════════════════════
+// LOGO 3D PARALLAX
+// ══════════════════════════════════════
+const logo3dInner = document.getElementById('logo3dInner');
+const logo3dContainer = document.getElementById('logo3d');
+let logoAnimFrame;
+if (logo3dContainer) {
+  logo3dContainer.addEventListener('mousemove', e => {
+    cancelAnimationFrame(logoAnimFrame);
+    const r = logo3dContainer.getBoundingClientRect();
+    const dx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+    const dy = ((e.clientY - r.top) / r.height - 0.5) * 2;
+    logo3dInner.style.animation = 'none';
+    logo3dInner.style.transform = `rotateX(${-dy * 16}deg) rotateY(${dx * 18}deg) scale(1.05) translateY(-8px)`;
+  });
+  logo3dContainer.addEventListener('mouseleave', () => {
+    gsap.to(logo3dInner, {
+      rotateX: 0, rotateY: 0, scale: 1, y: 0,
+      duration: 1.2, ease: 'elastic.out(1, 0.5)',
+      onComplete: () => { logo3dInner.style.animation = ''; logo3dInner.style.transform = ''; }
+    });
+  });
+}
+// ══════════════════════════════════════
+// SPARK PARTICLES
+// ══════════════════════════════════════
+let sparkCount = 0;
+document.addEventListener('mousemove', e => {
+  if (++sparkCount % 6 !== 0) return;
+  const s = document.createElement('div');
+  s.className = 'spark';
+  const size = 2 + Math.random() * 3.5;
+  s.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;width:${size}px;height:${size}px;`;
+  document.body.appendChild(s);
+  const angle = Math.random() * Math.PI * 2;
+  const dist = 18 + Math.random() * 45;
+  s.animate([
+    { transform: 'translate(-50%,-50%) scale(1)', opacity: 0.9 },
+    { transform: `translate(calc(-50% + ${Math.cos(angle)*dist}px), calc(-50% + ${Math.sin(angle)*dist}px)) scale(0)`, opacity: 0 }
+  ], { duration: 380 + Math.random() * 280, easing: 'cubic-bezier(0,0.9,0.57,1)', fill: 'forwards' }).onfinish = () => s.remove();
+});
+// ══════════════════════════════════════
+// THREE.JS — METALLIC CHAINS
+// ══════════════════════════════════════
+(function() {
+  const canvas = document.getElementById('chain-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.3;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.set(0, 0, 13);
+  scene.add(new THREE.AmbientLight(0x180e04, 2.8));
+  const keyLight = new THREE.PointLight(0xff9f1c, 11, 34);
+  keyLight.position.set(0, 6, 7); scene.add(keyLight);
+  const fillLight = new THREE.PointLight(0xff7c00, 5, 30);
+  fillLight.position.set(-9, -2, 4); scene.add(fillLight);
+  const rimLight = new THREE.PointLight(0xcc5500, 4, 24);
+  rimLight.position.set(9, 9, -2); scene.add(rimLight);
+  const baseMat = new THREE.MeshStandardMaterial({ color: 0x7a5010, metalness: 0.95, roughness: 0.13, emissive: new THREE.Color(0x180600), emissiveIntensity: 0.3 });
+  const CHAINS = 8, LINKS = 18, MAJOR = 0.26, MINOR = 0.065, SPACING = 0.7;
+  const linkGeo = new THREE.TorusGeometry(MAJOR, MINOR, 14, 24);
+  const chains = [];
+  for (let c = 0; c < CHAINS; c++) {
+    const chain = { links: [], baseX: (c / (CHAINS-1) - 0.5) * 20, baseZ: ((c%2)*0.6-0.3)*3 - 3.5, swing: 0, vel: 0 };
+    for (let l = 0; l < LINKS; l++) {
+      const mat = baseMat.clone();
+      const mesh = new THREE.Mesh(linkGeo, mat);
+      mesh.position.set(chain.baseX, 6 - l * SPACING, chain.baseZ);
+      if (l % 2 === 0) mesh.rotation.y = Math.PI / 2;
+      scene.add(mesh);
+      chain.links.push({ mesh, phase: l * 0.2 });
+    }
+    chains.push(chain);
+  }
+  let mNX = 0, mNY = 0, scrollV = 0, lastSY = 0;
+  let tMX = 0, tMY = 0;
+  document.addEventListener('mousemove', e => { tMX = (e.clientX/innerWidth)*2-1; tMY = (e.clientY/innerHeight)*2-1; });
+  window.addEventListener('scroll', () => { scrollV = (scrollY - lastSY) * 0.012; lastSY = scrollY; }, { passive: true });
+  const raycaster = new THREE.Raycaster();
+  const mV2 = new THREE.Vector2();
+  document.addEventListener('mousemove', e => { mV2.set((e.clientX/innerWidth)*2-1, -(e.clientY/innerHeight)*2+1); });
+  const allMeshes = chains.flatMap(c => c.links.map(l => l.mesh));
+  const clock = new THREE.Clock();
+  (function animate() {
+    requestAnimationFrame(animate);
+    const t = clock.getElapsedTime();
+    scrollV *= 0.9;
+    // Smooth camera movement
+    mNX += (tMX * 1.6 - mNX) * 0.03;
+    mNY += (-tMY * 0.9 - mNY) * 0.03;
+    camera.position.x += (mNX - camera.position.x) * 0.04;
+    camera.position.y += (mNY - camera.position.y) * 0.04;
+    camera.lookAt(0, 0, 0);
+    raycaster.setFromCamera(mV2, camera);
+    const hit = new Set(raycaster.intersectObjects(allMeshes).map(i => i.object));
+    chains.forEach((ch, ci) => {
+      const target = scrollV * (1 + ci * 0.1) + Math.sin(t * 0.35 + ci * 0.95) * 0.04;
+      ch.vel += (target - ch.swing) * 0.07; ch.vel *= 0.88; ch.swing += ch.vel;
+      ch.links.forEach((lk, li) => {
+        const p = li / LINKS;
+        const swX = ch.baseX + Math.sin(ch.swing * (1 - p * 0.55)) * p * 2;
+        const swZ = ch.baseZ + Math.cos(t * 0.45 + lk.phase + ci) * 0.07 * p;
+        const idle = Math.sin(t * 0.55 + lk.phase + ci * 1.4) * 0.07;
+        lk.mesh.position.x += (swX + idle - lk.mesh.position.x) * 0.08;
+        lk.mesh.position.z += (swZ - lk.mesh.position.z) * 0.06;
+        lk.mesh.rotation.z = Math.sin(t * 0.25 + lk.phase) * 0.07;
+        if (hit.has(lk.mesh)) {
+          lk.mesh.material.emissive.lerp(new THREE.Color(0xff9f1c), 0.2);
+          lk.mesh.material.emissiveIntensity += (1.2 - lk.mesh.material.emissiveIntensity) * 0.15;
+          lk.mesh.material.color.lerp(new THREE.Color(0xffb830), 0.15);
+        } else {
+          lk.mesh.material.emissive.lerp(new THREE.Color(0x180600), 0.1);
+          lk.mesh.material.emissiveIntensity += (0.3 - lk.mesh.material.emissiveIntensity) * 0.08;
+          lk.mesh.material.color.lerp(new THREE.Color(0x7a5010), 0.1);
+        }
+      });
+    });
+    keyLight.intensity = 10 + Math.sin(t * 1.3) * 1.6 + Math.abs(scrollV) * 8;
+    keyLight.position.x = Math.sin(t * 0.25) * 4;
+    renderer.render(scene, camera);
+  })();
+  window.addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+})();
+// ══════════════════════════════════════
+// HERO PARTICLES
+// ══════════════════════════════════════
+(function() {
+  const canvas = document.getElementById('hero-particles');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W, H;
+  function resize() { W = canvas.width = canvas.offsetWidth; H = canvas.height = canvas.offsetHeight; }
+  resize();
+  window.addEventListener('resize', resize);
+  const particles = Array.from({ length: 60 }, () => ({
+    x: Math.random() * 1400, y: Math.random() * 900,
+    r: 0.6 + Math.random() * 2,
+    vx: (Math.random() - 0.5) * 0.3,
+    vy: -0.12 - Math.random() * 0.45,
+    alpha: 0.06 + Math.random() * 0.42,
+    life: Math.random()
+  }));
+  (function draw() {
+    ctx.clearRect(0, 0, W, H);
+    particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.life += 0.0028;
+      if (p.y < -8 || p.life > 1) {
+        p.x = Math.random() * W; p.y = H + 8; p.life = 0;
+        p.alpha = 0.06 + Math.random() * 0.38;
+      }
+      const a = p.alpha * Math.sin(p.life * Math.PI);
+      if (a < 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = a;
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 3.5);
+      g.addColorStop(0, '#ffe080');
+      g.addColorStop(0.5, '#ff9f1c');
+      g.addColorStop(1, 'transparent');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+    requestAnimationFrame(draw);
+  })();
+})();
+// ══════════════════════════════════════
+// GSAP ANIMATIONS
+// ══════════════════════════════════════
+gsap.registerPlugin(ScrollTrigger);
+// Hero entrance — smooth staggered
+const heroTL = gsap.timeline({ defaults: { ease: 'power4.out' } });
+heroTL
+  .to('#hero-logo',    { opacity: 1, scale: 1, y: 0, duration: 1.4, delay: 0.15, ease: 'back.out(1.5)' })
+  .to('#hero-eyebrow', { opacity: 1, y: 0, duration: 0.9, ease: 'power3.out' }, '-=0.6')
+  .to('#hero-title',   { opacity: 1, y: 0, duration: 1.1, ease: 'power4.out' }, '-=0.5')
+  .to('#hero-sub',     { opacity: 1, y: 0, duration: 0.85 }, '-=0.55')
+  .to('#hero-tagline', { opacity: 1, y: 0, duration: 0.8 }, '-=0.48')
+  .to('#hero-cta',     { opacity: 1, y: 0, duration: 0.9, ease: 'back.out(1.4)' }, '-=0.4');
+// Stat counters
+document.querySelectorAll('.stat-num').forEach(el => {
+  const target = parseFloat(el.dataset.target);
+  const suffix = el.dataset.suffix || '';
+  const dec = parseInt(el.dataset.decimal) || 0;
+  ScrollTrigger.create({
+    trigger: el, start: 'top 90%', once: true,
+    onEnter: () => {
+      gsap.fromTo({ val: 0 }, { val: target }, {
+        duration: 2.5, ease: 'power2.out',
+        onUpdate() {
+          el.textContent = dec
+            ? this.targets()[0].val.toFixed(dec) + suffix
+            : Math.round(this.targets()[0].val) + suffix;
+        }
+      });
+    }
+  });
+});
+// Section reveals
+gsap.utils.toArray('.reveal').forEach(el => {
+  gsap.to(el, {
+    opacity: 1, y: 0, duration: 1.0, ease: 'power3.out',
+    scrollTrigger: { trigger: el, start: 'top 88%', once: true }
+  });
+});
+gsap.utils.toArray('.reveal-left').forEach((el, i) => {
+  gsap.to(el, {
+    opacity: 1, x: 0, duration: 1.05, ease: 'power3.out',
+    scrollTrigger: { trigger: el, start: 'top 88%', once: true }
+  });
+});
+gsap.utils.toArray('.reveal-right').forEach(el => {
+  gsap.to(el, {
+    opacity: 1, x: 0, duration: 1.05, ease: 'power3.out',
+    scrollTrigger: { trigger: el, start: 'top 88%', once: true }
+  });
+});
+// Services — staggered per row
+gsap.utils.toArray('#services .glass-card').forEach((card, i) => {
+  gsap.fromTo(card,
+    { opacity: 0, y: 42, scale: 0.94 },
+    { opacity: 1, y: 0, scale: 1, duration: 0.75, delay: (i % 4) * 0.1, ease: 'power3.out',
+      scrollTrigger: { trigger: card, start: 'top 92%', once: true } }
+  );
+});
+// Team — staggered
+gsap.utils.toArray('#team .glass-card').forEach((card, i) => {
+  gsap.fromTo(card,
+    { opacity: 0, y: 48, rotateX: 8 },
+    { opacity: 1, y: 0, rotateX: 0, duration: 0.85, delay: i * 0.15, ease: 'power3.out',
+      scrollTrigger: { trigger: '#team', start: 'top 84%', once: true } }
+  );
+});
+// Membership — staggered
+gsap.utils.toArray('.membership-card').forEach((card, i) => {
+  gsap.fromTo(card,
+    { opacity: 0, y: 60, scale: 0.93 },
+    { opacity: 1, y: 0, scale: 1, duration: 0.88, delay: i * 0.18, ease: 'back.out(1.3)',
+      scrollTrigger: { trigger: '.membership-grid', start: 'top 88%', once: true } }
+  );
+});
+// Parallax on hero title
+gsap.to('#hero-title', {
+  yPercent: -18,
+  ease: 'none',
+  scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: 1.2 }
+});
+gsap.to('#hero-logo', {
+  yPercent: -12,
+  ease: 'none',
+  scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: 1.5 }
+});
+// Stats bar parallax
+gsap.from('.stats-bar', {
+  opacity: 0, y: 30, duration: 0.9, ease: 'power3.out',
+  scrollTrigger: { trigger: '.stats-bar', start: 'top 92%', once: true }
+});
+// About grid cards stagger
+gsap.utils.toArray('#about .glass-card').forEach((card, i) => {
+  gsap.fromTo(card,
+    { opacity: 0, y: 30 },
+    { opacity: 1, y: 0, duration: 0.65, delay: i * 0.1, ease: 'power3.out',
+      scrollTrigger: { trigger: '#about', start: 'top 80%', once: true } }
+  );
+});
+// ══════════════════════════════════════
+// VIRTUAL COACH
+// ══════════════════════════════════════
+const coachPanel = document.getElementById('coach-panel');
+const coachMessages = document.getElementById('coach-messages');
+const coachInput = document.getElementById('coach-input');
+let panelOpen = false;
+document.getElementById('coach-orb').addEventListener('click', () => {
+  panelOpen = !panelOpen;
+  coachPanel.classList.toggle('open', panelOpen);
+  if (panelOpen) setTimeout(() => coachInput.focus(), 450);
+});
+document.getElementById('coach-close').addEventListener('click', () => {
+  panelOpen = false;
+  coachPanel.classList.remove('open');
+});
+function addMsg(txt, type) {
+  const d = document.createElement('div');
+  d.className = `chat-msg ${type}`;
+  d.innerHTML = txt;
+  coachMessages.appendChild(d);
+  gsap.from(d, { y: 14, opacity: 0, duration: 0.4, ease: 'back.out(1.5)' });
+  coachMessages.scrollTo({ top: coachMessages.scrollHeight, behavior: 'smooth' });
+}
+function showTyping() {
+  const t = document.createElement('div');
+  t.className = 'typing-indicator'; t.id = 'typing';
+  t.innerHTML = '<span></span><span></span><span></span>';
+  coachMessages.appendChild(t);
+  coachMessages.scrollTo({ top: coachMessages.scrollHeight, behavior: 'smooth' });
+}
+function removeTyping() { const t = document.getElementById('typing'); if (t) t.remove(); }
+const R = {
+  plans: `<strong>ROAR360 Elite Plans:</strong><br><br>💳 <strong>Monthly – Challenger (₹2,999)</strong><br>Full gym + group classes + locker + assessment<br><br>⚡ <strong>Quarterly – Warrior (₹7,999)</strong><br>Everything + 4 PT/mo + nutrition + steam bath + body analysis<br><br>👑 <strong>Annual – Legend (₹28,999)</strong><br>Unlimited everything + VIP locker + priority booking<br><br><a href='#membership' style='color:var(--amber)'>View full details ↗</a>`,
+  team: `<strong>The ROAR360 Elite Team:</strong><br><br>🏆 <strong>Ali Sir</strong> — Founder & Head Coach. 10+ yrs, national-level competitor.<br><br>🔥 <strong>Imran Ali</strong> — Metabolic conditioning & CrossFit expert.<br><br>💪 <strong>Kabir Singh</strong> — Hypertrophy & body composition specialist.<br><br>🌟 <strong>Zaid Khan</strong> — Cardio, Zumba & women's wellness coach.`,
+  services: `<strong>12 Elite Services:</strong><br><br>🏋️ Weight Training &nbsp;|&nbsp; 🏃 Cardio & CrossFit<br>💃 Zumba &nbsp;|&nbsp; 👤 Personal Training<br>🥗 Nutrition &nbsp;|&nbsp; 💪 Muscle Building<br>⚖️ Weight Mgmt &nbsp;|&nbsp; 🧬 Fitness Testing<br>❤️ Health Monitoring &nbsp;|&nbsp; 🧖 Steam Bath<br>🔐 Lockers &nbsp;|&nbsp; 🎓 Certified Trainers<br><br><a href='#services' style='color:var(--amber)'>Explore all ↗</a>`,
+  hours: `<strong>Operating Hours:</strong><br><br>📅 Mon–Sat: <span style='color:var(--amber)'>Open 24 Hours</span><br>📅 Sunday: <span style='color:var(--amber)'>5:00 PM – 10:00 PM</span><br><br>No excuses. Your grind never stops.`,
+  join: `<strong>How to Join:</strong><br><br>1️⃣ Choose your plan<br>2️⃣ WhatsApp us → <strong>+91 73374 41740</strong><br>3️⃣ Visit Shivarampally, Hyderabad<br>4️⃣ Begin your transformation 🔥<br><br><a href='https://wa.me/917337441740' target='_blank' style='color:var(--amber)'>💬 WhatsApp Now ↗</a>`,
+  location: `<strong>Find Us:</strong><br><br>📍 Shivarampally, Hyderabad<br>📞 +91 73374 41740<br>⭐ 4.8-star · 435+ members<br><br><a href='#visit' style='color:var(--amber)'>Get directions ↗</a>`,
+  default: `Great question, warrior! 💪<br><br>I can help with:<br>• <strong>Membership plans</strong> & pricing<br>• <strong>Team</strong> info<br>• <strong>Services</strong> offered<br>• <strong>Gym hours</strong><br>• <strong>How to join</strong><br><br>What would you like to know?`
+};
+function getReply(t) {
+  t = t.toLowerCase();
+  if (/plan|price|cost|member|₹|monthly|quarterly|annual/.test(t)) return R.plans;
+  if (/team|coach|trainer|ali|imran|kabir|zaid/.test(t)) return R.team;
+  if (/service|offer|class|zumba|crossfit|steam|nutrition/.test(t)) return R.services;
+  if (/hour|time|open|close|schedule|sunday/.test(t)) return R.hours;
+  if (/join|enroll|start|sign/.test(t)) return R.join;
+  if (/location|address|where|map|hyderabad|shivarampally/.test(t)) return R.location;
+  return R.default;
+}
+function handleSend() {
+  const msg = coachInput.value.trim();
+  if (!msg) return;
+  addMsg(msg, 'user');
+  coachInput.value = '';
+  showTyping();
+  setTimeout(() => { removeTyping(); addMsg(getReply(msg), 'bot'); }, 900 + Math.random() * 500);
+}
+document.getElementById('coach-send').addEventListener('click', handleSend);
+coachInput.addEventListener('keydown', e => { if (e.key === 'Enter') handleSend(); });
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    const msg = chip.dataset.msg;
+    addMsg(msg, 'user');
+    showTyping();
+    setTimeout(() => { removeTyping(); addMsg(getReply(msg), 'bot'); }, 900);
+  });
+});
+// ══════════════════════════════════════
+// RESPONSIVE GRIDS
+// ══════════════════════════════════════
+function fixGrids() {
+  const ag = document.querySelector('.about-grid');
+  const vg = document.querySelector('.visit-grid');
+  const mg = document.querySelector('.membership-grid');
+  if (ag) ag.style.gridTemplateColumns = innerWidth < 768 ? '1fr' : '1fr 1fr';
+  if (vg) vg.style.gridTemplateColumns = innerWidth < 768 ? '1fr' : '1fr 1fr';
+  if (mg) {
+    if (innerWidth < 700) mg.style.gridTemplateColumns = '1fr';
+    else if (innerWidth < 950) mg.style.gridTemplateColumns = '1fr 1fr';
+    else mg.style.gridTemplateColumns = 'repeat(3,1fr)';
+  }
+}
+fixGrids();
+window.addEventListener('resize', fixGrids);
+</script>
+</body>
+</html>
